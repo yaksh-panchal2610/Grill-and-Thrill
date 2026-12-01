@@ -14,7 +14,5 @@ yarn-error.log
 /.idea
 /.vscode
 *.DS_Store
-/public/images/product
-/public/images/category
 /old_files
 /staging
