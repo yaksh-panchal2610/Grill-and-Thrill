@@ -32,14 +32,10 @@ class Handler extends ExceptionHandler
      *
      * @return void
      */
-   public function register()
-{
-    $this->renderable(function (Throwable $e) {
-        return response(
-            get_class($e) . "\n\n" . $e->getMessage() . "\n\n" . $e->getFile() . ':' . $e->getLine(),
-            500,
-            ['Content-Type' => 'text/plain']
-        );
-    });
-}
+    public function register()
+    {
+        $this->reportable(function (Throwable $e) {
+            //
+        });
+    }
 }
