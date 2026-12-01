@@ -4,8 +4,8 @@
     { "src": "api/index.php", "use": "vercel-php@0.5.5" },
     { "src": "public/**", "use": "@vercel/static" }
   ],
-  "routes": [
-    { "src": "/(css|js|images|fonts|favicon\\.ico|robots\\.txt)(.*)", "dest": "/public/$1$2" },
+    "routes": [
+    { "src": "/(.*\\.(?:css|js|mjs|map|json|png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2|ttf|otf|eot|mp4|webm|txt|xml))", "dest": "/public/$1" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ],
   "env": {
