@@ -229,8 +229,7 @@
                     </button>
                 </div>
 
-                <!-- STATUS + SAVE -->
-                <div class="gt-fsec">
+                    @include('admin.product._allergens')
                     <div class="form-group">
                         <label style="display:block;">Status</label>
                         <div class="gt-switch" role="radiogroup" aria-label="Status">

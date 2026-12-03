@@ -2,8 +2,14 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DeliveryZoneController;
+use App\Http\Controllers\Admin\GroupOrderController as AdminGroupOrderController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PromoCodeController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Frontend\GroupOrderController;
 use App\Http\Controllers\Frontend\AboutUsController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\CheckoutController;
@@ -77,5 +83,45 @@ Route::get('payment/success', [PayPalController::class,'success'])->name('paymen
 // Route::get('/dashboard', function () {
 //     return view('admin/dashboard');
 // })->middleware(['auth'])->name('dashboard');
+
+// ------------------------------------------------------------------
+// New features
+// ------------------------------------------------------------------
+
+// Admin (logged-in staff)
+Route::middleware(['auth'])->group(function () {
+    Route::get('/order/{id}/ticket', [OrderController::class, 'kitchenTicket'])->name('order.ticket');
+    Route::post('/product/{id}/toggle-stock', [ProductController::class, 'toggleStock'])->name('product.toggle-stock');
+
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('/settings/toggle-shop', [SettingController::class, 'toggleShop'])->name('settings.toggle-shop');
+
+    Route::resource('delivery-zone', DeliveryZoneController::class)->except(['show']);
+    Route::resource('promo-code', PromoCodeController::class)->except(['show']);
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+
+    Route::get('/group-orders', [AdminGroupOrderController::class, 'index'])->name('admin.group-orders');
+});
+
+// Checkout: live price (delivery postcode + promo code)
+Route::post('/checkout/quote', [CartController::class, 'quote'])->name('checkout.quote');
+
+// Customer: reorder + live order status
+Route::get('customer/reorder/{id}', [CustomerController::class, 'reorder'])->middleware(['customer'])->name('customer.reorder');
+Route::get('customer/order-status/{id}', [CustomerController::class, 'orderStatus'])->middleware(['customer'])->name('customer.order-status');
+
+// Group order
+Route::get('/group-order', [GroupOrderController::class, 'intro'])->name('group.intro');
+Route::post('/group-order', [GroupOrderController::class, 'start'])->name('group.start');
+Route::get('/group/{code}', [GroupOrderController::class, 'show'])->name('group.show');
+Route::post('/group/{code}/join', [GroupOrderController::class, 'join'])->name('group.join');
+Route::post('/group/{code}/items', [GroupOrderController::class, 'addItem'])->middleware('throttle:60,1')->name('group.item.add');
+Route::post('/group/{code}/items/{item}/remove', [GroupOrderController::class, 'removeItem'])->name('group.item.remove');
+Route::get('/group/{code}/bag', [GroupOrderController::class, 'bag'])->name('group.bag');
+Route::post('/group/{code}/checkout', [GroupOrderController::class, 'checkout'])->name('group.checkout');
+Route::post('/group/{code}/reopen', [GroupOrderController::class, 'reopen'])->name('group.reopen');
 
 require __DIR__.'/auth.php';

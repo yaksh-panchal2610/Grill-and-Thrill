@@ -42,7 +42,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
     <!-- Grill & Thrill new UI (loaded last so it wins) -->
-    <link rel="stylesheet" href="{{ asset('css/grill-ui.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/grill-ui.css') }}?v=9">
 
     @stack('style')
 </head>

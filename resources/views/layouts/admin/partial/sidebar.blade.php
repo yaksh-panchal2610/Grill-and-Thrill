@@ -110,7 +110,23 @@
                 </ul>
             </li>
 
-            <li class="header">MORE</li>
+            <li class="header">BUSINESS</li>
+
+            <li class="@if($pageName == 'reports') active @endif">
+                <a href="{{ URL::to('reports') }}"><i class="fa fa-line-chart"></i> <span>Sales reports</span></a>
+            </li>
+            <li class="@if($pageName == 'promo_codes') active @endif">
+                <a href="{{ URL::to('promo-code') }}"><i class="fa fa-ticket"></i> <span>Promo codes</span></a>
+            </li>
+            <li class="@if($pageName == 'delivery_zones') active @endif">
+                <a href="{{ URL::to('delivery-zone') }}"><i class="fa fa-map-marker"></i> <span>Delivery zones</span></a>
+            </li>
+            <li class="@if($pageName == 'group_orders') active @endif">
+                <a href="{{ URL::to('group-orders') }}"><i class="fa fa-users"></i> <span>Group orders</span></a>
+            </li>
+            <li class="@if($pageName == 'settings') active @endif">
+                <a href="{{ URL::to('settings') }}"><i class="fa fa-clock-o"></i> <span>Shop hours</span></a>
+            </li>
 
             <li>
                 <a href="{{ URL::to('/') }}" target="_blank" rel="noopener">

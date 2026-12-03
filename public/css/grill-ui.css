@@ -4069,3 +4069,18 @@ body.gt-portal {
   .gt-opt-cards { grid-template-columns: 1fr; }
   .gt-sec-nav { display: none; }
 }
+
+/* Admin sidebar logo: keep logo, name and "Admin" tag on one line */
+.gt-admin .main-header .logo { padding: 0 10px; overflow: hidden; }
+.gt-admin .main-header .logo .logo-lg { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; white-space: nowrap; overflow: hidden; }
+.gt-admin .main-header .logo .logo-lg img { height: 32px; flex: none; }
+.gt-admin .main-header .logo .logo-lg span { font-size: 14px; line-height: 1.2; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; }
+.gt-admin .main-header .logo .gt-admin-tag { flex: none; margin-left: 0; padding: 2px 6px; font-size: 10px; line-height: 1.6; }
+
+/* Show only one logo at a time: full logo when the sidebar is open, small logo when it is collapsed */
+.gt-portal .main-header .logo .logo-mini { display: none; }
+.gt-portal.sidebar-mini.sidebar-collapse .main-header .logo > .logo-lg { display: none; }
+@media (min-width: 768px) {
+  .gt-portal.sidebar-mini.sidebar-collapse .main-header .logo > .logo-mini { display: flex; justify-content: center; }
+  .gt-portal.sidebar-mini.sidebar-collapse .main-header .logo { padding: 0; }
+}

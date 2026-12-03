@@ -9,7 +9,7 @@ class OrderDetails extends Model
 {
     use HasFactory;
     protected $fillable = [
-        'order_id', 'customer_id', 'product_id', 'quantity', 'price'
+      'order_id', 'product_id', 'quantity', 'price', 'variation', 'flavour', 'side', 'sauce', 'drink', 'removable', 'member_name'
     ];
 
     public function product()

@@ -4,89 +4,87 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderDetails;
 use App\Models\Product;
+use App\Models\Setting;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $cardData = array();
-        $cardData['total_categories'] = Category::count();
-        $cardData['total_products'] = Product::count();
-        $pageName = 'dashboard';
+        $tz = 'Europe/London';
+        $todayStart = Carbon::now($tz)->startOfDay()->timezone('UTC');
+        $weekStart = Carbon::now($tz)->subDays(6)->startOfDay()->timezone('UTC');
 
-        return view('admin/dashboard', ['pageName' => $pageName, 'cardData' => $cardData, 'orderCount' => $this->orderCount]);
+        $sales = function ($from) {
+            $orders = Order::paid()->where('status', '!=', 'cancelled')->where('created_at', '>=', $from)->get();
+
+            return [
+                'orders' => $orders->count(),
+                'revenue' => $orders->sum(function ($o) {
+                    return $o->grandTotal();
+                }),
+            ];
+        };
+
+        $today = $sales($todayStart);
+        $week = $sales($weekStart);
+
+        $weekOrderIds = Order::paid()->where('status', '!=', 'cancelled')->where('created_at', '>=', $weekStart)->pluck('id');
+        $topProducts = OrderDetails::selectRaw('product_id, SUM(quantity) as qty')
+            ->whereIn('order_id', $weekOrderIds)
+            ->groupBy('product_id')
+            ->orderByDesc('qty')
+            ->with('product')
+            ->limit(5)
+            ->get();
+
+        $cardData = [
+            'total_categories' => Category::count(),
+            'total_products' => Product::count(),
+            'sold_out' => Product::where('in_stock', false)->count(),
+            'today_orders' => $today['orders'],
+            'today_revenue' => $today['revenue'],
+            'week_orders' => $week['orders'],
+            'week_revenue' => $week['revenue'],
+            'week_average' => $week['orders'] ? $week['revenue'] / $week['orders'] : 0,
+        ];
+
+        return view('admin/dashboard', [
+            'pageName' => 'dashboard',
+            'cardData' => $cardData,
+            'topProducts' => $topProducts,
+            'orderCount' => $this->orderCount,
+            'shopOpen' => Setting::isShopOpen(),
+            'shopSwitchOn' => Setting::get('shop_open', '1') == '1',
+            'openingHours' => Setting::openingHoursText(),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
-        //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        //
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
-        //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
-        //
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        //
     }
 }

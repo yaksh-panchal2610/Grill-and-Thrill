@@ -3,7 +3,9 @@
 @section('content')
 
 @php $total_price = 0; @endphp
-@php $delivery_charge = 3.00; @endphp
+@if($total_price > 30 || count($cartItems) == 0)
+@php $delivery_charge = 0.00; @endphp
+@endif
 @if($cartItems)
 @foreach ($cartItems as $item)
 @php $total_price += $item->quantity * $item->price; @endphp
@@ -48,6 +50,16 @@
                 <li>{{$error}}</li>
                 @endforeach
             </ul>
+        </div>
+        @endif
+
+        @if(session('success'))
+        <div class="alert alert-success gt-alert" role="alert">{{ session('success') }}</div>
+        @endif
+
+        @if(isset($shopOpen) && !$shopOpen)
+        <div class="alert alert-warning gt-alert" role="alert">
+            <strong>We're closed right now.</strong> {{ \App\Models\Setting::closedMessage() }} (Hours: {{ \App\Models\Setting::openingHoursText() }})
         </div>
         @endif
 
@@ -108,6 +120,9 @@
                             @if($attribute != '' && $attrKey == 'removable')
                             <li class="gt-chip gt-chip--no">Remove: {{ $attribute }}</li>
                             @endif
+                            @if($attribute != '' && $attrKey == 'member')
+                            <li class="gt-chip" style="background:var(--gt-peach);color:var(--gt-brand);">For {{ $attribute }}</li>
+                            @endif
                             @endforeach
                         </ul>
 
@@ -143,18 +158,9 @@
                 <div class="gt-summary__card">
                     <h2 class="gt-summary__title">Order summary</h2>
 
-                    @if($total_price <= 30)
-                    @php $left = 30 - $total_price; @endphp
-                    <div class="gt-freebar">
-                        <p>Spend <strong>£{{ number_format($left > 0 ? $left : 0.01, 2) }}</strong> more for <strong>free delivery</strong></p>
-                        <div class="gt-freebar__track"><span style="width: {{ min(100, round(($total_price / 30) * 100)) }}%"></span></div>
-                    </div>
-                    @else
                     <div class="gt-freebar is-done">
-                        <p>🎉 You've unlocked <strong>free delivery</strong></p>
-                        <div class="gt-freebar__track"><span style="width: 100%"></span></div>
+                        <p>🏷️ Have a promo code? Add it at checkout.</p>
                     </div>
-                    @endif
 
                     <dl class="gt-summary__rows">
                         <div><dt>Items ({{ $itemCount }})</dt><dd>£{{ number_format($total_price, 2, '.', '') }}</dd></div>

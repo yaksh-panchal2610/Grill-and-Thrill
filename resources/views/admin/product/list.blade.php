@@ -81,14 +81,24 @@
                                     </td>
 
                                     <td data-label="Status">
-                                        <span class="gt-onoff @if(strtolower($product->status) == 'active') is-on @endif">{{ $product->status }}</span>
+                                        @if(!$product->in_stock)
+                                        <span class="gt-onoff" style="background:#FDE8E4;color:#B42318;margin-top:4px;">Sold out</span>
+                                        @endif
                                     </td>
 
                                     <td data-label="Action">
                                         <div class="gt-acts">
                                             <a href="{{ URL::to('product') }}/{{ $product->id }}/edit" class="gt-act gt-act--view" title="Edit {{ $product->name }}">
-                                                <i class="fa fa-pencil" aria-hidden="true"></i> Edit
-                                            </a>
+                                            <form method="post" action="{{ URL::to('product/'.$product->id.'/toggle-stock') }}" style="display:inline;">
+                                                @csrf
+                                                <button type="submit" class="gt-act gt-act--view" title="{{ $product->in_stock ? 'Mark as sold out' : 'Mark as back in stock' }}">
+                                                    @if($product->in_stock)
+                                                    <i class="fa fa-ban" aria-hidden="true"></i> Sold out
+                                                    @else
+                                                    <i class="fa fa-check" aria-hidden="true"></i> In stock
+                                                    @endif
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

@@ -13,11 +13,13 @@ class Controller extends BaseController
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
     public $orderCount = [];
     
-    public function __construct(){
-        $this->orderCount['new'] = Order::where('status', 'new')->count();
-        $this->orderCount['preparing'] = Order::where('status', 'preparing')->count();
-        $this->orderCount['sent_to_delivery'] = Order::where('status', 'sent_to_delivery')->count();
-        $this->orderCount['completed'] = Order::where('status', 'completed')->count();
-        $this->orderCount['cancelled'] = Order::where('status', 'cancelled')->count();
+       public function __construct()
+    {
+        // One query instead of five. Unpaid (abandoned) checkouts are not counted.
+        $counts = Order::paid()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        foreach (['new', 'preparing', 'sent_to_delivery', 'completed', 'cancelled'] as $status) {
+            $this->orderCount[$status] = (int) ($counts[$status] ?? 0);
+        }
     }
 }

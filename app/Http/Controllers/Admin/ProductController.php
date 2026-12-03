@@ -110,6 +110,8 @@ class ProductController extends Controller
 
         $input = $request->all();
         $input['image'] = time() . '.' . $request->image->extension();
+        $input['allergens'] = $this->allergenString($request);
+        $input['in_stock'] = true;
         $productData = Product::create($input);
 
         $input['image'] = $productData->id . '.' . $request->image->extension();
@@ -262,6 +264,7 @@ class ProductController extends Controller
         $productData->category = $input['category'];
         $productData->details = $input['details'];
         $productData->status = $input['status'];
+        $productData->allergens = $this->allergenString($request);
         $productData->save();
 
         Session::flash('success_message', 'Product updated successfully.');
@@ -440,5 +443,26 @@ class ProductController extends Controller
         }
 
         return response()->json(['success' => 'success'], 200);
+    }
+    
+    /** Only keep allergens from the official list. */
+    protected function allergenString(Request $request)
+    {
+        $picked = array_intersect(Product::ALLERGENS, (array) $request->get('allergens', []));
+
+        return count($picked) ? implode(', ', $picked) : null;
+    }
+
+    /** Sold out / back in stock, from the product list. */
+    public function toggleStock($id)
+    {
+        $product = Product::findOrFail($id);
+        $product->in_stock = !$product->in_stock;
+        $product->save();
+
+        Session::flash('success_message', $product->name . ($product->in_stock ? ' is back in stock.' : ' is marked sold out.'));
+        Session::flash('alert-class', $product->in_stock ? 'alert-success' : 'alert-danger');
+
+        return redirect()->back();
     }
 }

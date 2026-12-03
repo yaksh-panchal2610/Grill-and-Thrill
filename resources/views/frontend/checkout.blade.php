@@ -2,16 +2,10 @@
 
 @section('content')
 
-@php $total_price = 0; @endphp
-@php $delivery_charge = 3.00; @endphp
-@if($cartItems)
-@foreach ($cartItems as $item)
-@php $total_price += $item->quantity * $item->price; @endphp
-@endforeach
-@endif
-@if($total_price > 30)
-@php $delivery_charge = 0.00; @endphp
-@endif
+@php
+    $total_price = $quote['subtotal'];
+    $isDelivery = old('delivery_method') == 'Delivery';
+@endphp
 
 <!-- PAGE HEADER -->
 <section class="gt-page-head">
@@ -36,6 +30,12 @@
 <!-- CHECKOUT -->
 <section id="cart-1" class="gt-cart-page gt-checkout">
     <div class="gt-container">
+
+        @if(count($errors) > 0)
+        <div class="alert alert-danger gt-alert" role="alert">
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        </div>
+        @endif
 
         @csrf
         <input type="hidden" id="update_product_cart_url" value="{{ URL::to('update-product-cart') }}">
@@ -89,26 +89,33 @@
                                 <span class="gt-option__tag">Free</span>
                             </label>
 
-                            <!--
+                            @if($deliveryAvailable)
                             <label for="deliverId" class="gt-option">
-                                <input type="radio" name="delivery_method" @if(old('delivery_method')=='Delivery' ) checked @endif value="Delivery" id="deliverId" onclick="deliverySelected('Delivery')">
+                                <input type="radio" name="delivery_method" @if($isDelivery) checked @endif value="Delivery" id="deliverId" onclick="deliverySelected('Delivery')">
                                 <span class="gt-option__icon" aria-hidden="true">
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="13" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                                 </span>
                                 <span class="gt-option__text">
                                     <strong>Delivery</strong>
-                                    <small>Free on orders over £30</small>
+                                    <small>Enter your postcode to see the delivery charge</small>
                                 </span>
                             </label>
-                            -->
+                            @endif
                         </div>
 
-                        <div class="gt-field" id="address_div" style="@if(old('delivery_method') != 'Delivery') display: none; @endif ">
-                            <label for="gt-address" class="gt-field__label">Delivery address</label>
-                            <textarea id="gt-address" name="address" class="form-control message" rows="4" placeholder="House number, street, postcode…">{{ $customer->address }}</textarea>
-                            @error('address')
-                            <span class="gt-field__error" role="alert"><strong>{{ $message }}</strong></span>
-                            @enderror
+                        <div id="address_div" style="@if(!$isDelivery) display: none; @endif ">
+                            <div class="gt-field">
+                                <label for="gt-postcode" class="gt-field__label">Postcode</label>
+                                <input type="text" id="gt-postcode" name="post_code" class="form-control" maxlength="10" autocomplete="postal-code" placeholder="IG2 6JX" style="text-transform:uppercase;max-width:220px;" value="{{ old('post_code', $customer->post_code) }}">
+                                <span class="gt-field__error" id="postcode_error" role="alert">@error('post_code')<strong>{{ $message }}</strong>@enderror</span>
+                            </div>
+                            <div class="gt-field">
+                                <label for="gt-address" class="gt-field__label">Delivery address</label>
+                                <textarea id="gt-address" name="address" class="form-control message" rows="3" placeholder="House number and street">{{ old('address', $customer->address) }}</textarea>
+                                @error('address')
+                                <span class="gt-field__error" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
                         </div>
                     </div>
 
@@ -160,6 +167,7 @@
                                         @php $opts[] = $attribute; @endphp
                                         @endif
                                         @endforeach
+                                        @if(!empty($item->attributes['member']))<b style="color:var(--gt-brand);">{{ $item->attributes['member'] }}</b> · @endif
                                         {{ implode(' · ', $opts) }}
                                     </small>
                                 </span>
@@ -169,10 +177,23 @@
                             @endif
                         </ul>
 
+                        <!-- Promo code -->
+                        <div class="gt-promo" style="margin:14px 0;">
+                            <label for="gt-promo-input" class="gt-field__label">Promo code</label>
+                            <div style="display:flex;gap:8px;">
+                                <input type="text" id="gt-promo-input" class="form-control" maxlength="40" placeholder="WELCOME10" style="text-transform:uppercase;" value="{{ $quote['promo'] ? $quote['promo']->code : '' }}">
+                                <button type="button" class="gt-btn gt-btn--soft" id="gt-promo-btn" onclick="applyPromo()">{{ $quote['promo'] ? 'Remove' : 'Apply' }}</button>
+                            </div>
+                            <small id="gt-promo-msg" style="display:block;margin-top:6px;font-weight:600;color:{{ $quote['promo'] ? 'var(--gt-green)' : 'var(--gt-brand)' }};">
+                                {{ $quote['promo'] ? $quote['promo']->code.' applied: '.$quote['promo']->label() : '' }}
+                            </small>
+                        </div>
+
                         <dl class="gt-summary__rows">
-                            <div><dt>Subtotal</dt><dd>£<span id="sub_total">{{ number_format($total_price, 2, '.', '') }}</span></dd></div>
-                            <div><dt>Delivery charge</dt><dd>£<span id="delivery_charge">{{ number_format($delivery_charge, 2, '.', '') }}</span></dd></div>
-                            <div class="gt-summary__total"><dt>Total</dt><dd>£<span id="grand_total">{{ number_format($total_price + $delivery_charge, 2, '.', '') }}</span></dd></div>
+                            <div><dt>Subtotal</dt><dd>£<span id="sub_total">{{ number_format($quote['subtotal'], 2, '.', '') }}</span></dd></div>
+                            <div id="discount_row" style="@if($quote['discount'] <= 0) display:none; @endif color:var(--gt-green);"><dt>Discount</dt><dd>−£<span id="discount">{{ number_format($quote['discount'], 2, '.', '') }}</span></dd></div>
+                            <div><dt>Delivery charge</dt><dd>£<span id="delivery_charge">{{ number_format($quote['delivery_charge'], 2, '.', '') }}</span></dd></div>
+                            <div class="gt-summary__total"><dt>Total</dt><dd>£<span id="grand_total">{{ number_format($quote['total'], 2, '.', '') }}</span></dd></div>
                         </dl>
 
                         <button type="submit" class="gt-btn gt-btn--brand gt-btn--block">
@@ -193,7 +214,7 @@
             <div class="gt-mbar">
                 <div class="gt-mbar__total">
                     <small>Total</small>
-                    <strong>£<span id="gt-mbar-total">{{ number_format($total_price + $delivery_charge, 2, '.', '') }}</span></strong>
+                    <strong>£<span id="gt-mbar-total">{{ number_format($quote['total'], 2, '.', '') }}</span></strong>
                 </div>
                 <button type="submit" class="gt-btn gt-btn--brand">Pay securely</button>
             </div>
@@ -204,30 +225,80 @@
 
 @push('script')
 <script>
-    var main_total_price = {{$total_price}};
-    var main_delivery_charge = {{$delivery_charge}};
+    // Prices always come from the server (same maths as the payment step).
+    var gtQuoteUrl = @json(route('checkout.quote'));
+    var gtCsrf = $('meta[name="csrf-token"]').attr('content');
 
-    $(document).ready(function() {
-        if($('input[name="delivery_method"]:checked').val() == 'Pickup'){
-            $('#delivery_charge').html('0.00');
-            $('#grand_total').html(parseFloat(main_total_price).toFixed(2));
-        }else if($('input[name="delivery_method"]:checked').val() == 'Delivery'){
-            $('#delivery_charge').html(parseFloat(main_delivery_charge).toFixed(2));
-            $('#grand_total').html(parseFloat(main_total_price + main_delivery_charge).toFixed(2));
+    function currentMethod() {
+        return $('input[name="delivery_method"]:checked').val() || 'Pickup';
+    }
+
+    function refreshQuote(extra) {
+        var data = $.extend({
+            delivery_method: currentMethod(),
+            post_code: $('#gt-postcode').val()
+        }, extra || {});
+
+        return $.ajax({
+            type: 'POST',
+            url: gtQuoteUrl,
+            data: data,
+            headers: { 'X-CSRF-TOKEN': gtCsrf },
+            dataType: 'json'
+        }).done(function (q) {
+            $('#sub_total').text(q.subtotal);
+            $('#discount').text(q.discount);
+            $('#discount_row').toggle(parseFloat(q.discount) > 0);
+            $('#delivery_charge').text(q.delivery_charge);
+            $('#grand_total').text(q.total);
+
+            if (currentMethod() == 'Delivery' && $('#gt-postcode').val()) {
+                $('#postcode_error').html(q.delivery_error ? '<strong>' + q.delivery_error + '</strong>' : '');
+            } else {
+                $('#postcode_error').html('');
+            }
+
+            var msg = $('#gt-promo-msg');
+            if (q.promo_code) {
+                msg.css('color', 'var(--gt-green)').text(q.promo_code + ' applied: ' + q.promo_label);
+                $('#gt-promo-btn').text('Remove');
+            } else {
+                msg.css('color', 'var(--gt-brand)').text(q.promo_error || '');
+                $('#gt-promo-btn').text('Apply');
+            }
+        });
+    }
+
+    function applyPromo() {
+        var hasCode = $('#gt-promo-btn').text().trim() == 'Remove';
+        if (hasCode) {
+            $('#gt-promo-input').val('');
+            refreshQuote({ promo_code: '' });
+        } else {
+            refreshQuote({ promo_code: $('#gt-promo-input').val() });
         }
+    }
+
+    $('#gt-promo-input').on('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+    });
+
+    var gtPostcodeTimer;
+    $('#gt-postcode').on('input', function () {
+        clearTimeout(gtPostcodeTimer);
+        gtPostcodeTimer = setTimeout(refreshQuote, 500);
     });
 
     function deliverySelected(method) {
         if (method == 'Pickup') {
             $("#address_div").hide("slow");
-            $('#delivery_charge').html('0.00');
-            $('#grand_total').html(parseFloat(main_total_price).toFixed(2));
         } else {
             $("#address_div").show("slow");
-            $('#delivery_charge').html(parseFloat(main_delivery_charge).toFixed(2));
-            $('#grand_total').html(parseFloat(main_total_price + main_delivery_charge).toFixed(2));
         }
+        refreshQuote();
     }
+
+    $(document).ready(function () { refreshQuote(); });
 
     function updateCartQuantity(uniqueId) {
         var updatedQuantity = $('#quantity-' + uniqueId).val();

@@ -41,6 +41,9 @@
             @if(isset($gtStatusText[$orderData->status]))
             <span class="gt-status gt-status--{{ $orderData->status }}">{{ $gtStatusText[$orderData->status] }}</span>
             @endif
+            <a href="{{ URL::to('customer/reorder/'.$orderData->id) }}" class="gt-btn gt-btn--brand no-print">
+                <i class="fa fa-repeat" aria-hidden="true"></i> Order again
+            </a>
             <button type="button" class="gt-btn gt-btn--soft no-print" onclick="window.print()">
                 <i class="fa fa-print" aria-hidden="true"></i> Print
             </button>
@@ -86,7 +89,10 @@
                 <li class="gt-od-item">
                     <span class="gt-od-item__qty">{{ $details->quantity }}×</span>
                     <div class="gt-od-item__info">
-                        <strong>{{ $details->product->name }}</strong>
+                        <strong>{{ $details->product->name ?? 'Item no longer on the menu' }}</strong>
+                        @if($details->member_name)
+                        <span class="gt-chip" style="margin-left:6px;"><i class="fa fa-user" aria-hidden="true"></i> {{ $details->member_name }}</span>
+                        @endif
                         <span class="gt-od-item__unit">£{{ number_format($details->price, 2) }} each</span>
 
                         <ul class="gt-chips">
@@ -122,8 +128,11 @@
                 <h3>Summary</h3>
                 <dl class="gt-od-rows">
                     <div><dt>Subtotal</dt><dd>£{{ number_format($orderData->total_price, 2) }}</dd></div>
+                    @if($orderData->discount > 0)
+                    <div><dt>Discount ({{ $orderData->promo_code }})</dt><dd>−£{{ number_format($orderData->discount, 2) }}</dd></div>
+                    @endif
                     <div><dt>Delivery charge</dt><dd>£{{ number_format($orderData->delivery_charge, 2) }}</dd></div>
-                    <div class="gt-od-total"><dt>Total</dt><dd>£{{ number_format($orderData->total_price + $orderData->delivery_charge, 2) }}</dd></div>
+                    <div class="gt-od-total"><dt>Total</dt><dd>£{{ number_format($orderData->grandTotal(), 2) }}</dd></div>
                 </dl>
             </div>
 
@@ -136,8 +145,8 @@
                         <span>Payment: <span class="gt-pay @if($gtPaid) is-paid @endif">{{ $orderData->payment_status }}</span></span>
                     </li>
                     <li><i class="fa fa-user" aria-hidden="true"></i> {{ $orderData->customer->first_name }} {{ $orderData->customer->last_name }}</li>
-                    @if($orderData->address)
-                    <li><i class="fa fa-map-marker" aria-hidden="true"></i> {{ $orderData->address }}</li>
+                    @if($orderData->address && $orderData->address != 'N/A')
+                    <li><i class="fa fa-map-marker" aria-hidden="true"></i> {{ $orderData->address }} {{ $orderData->post_code }}</li>
                     @endif
                     <li><i class="fa fa-phone" aria-hidden="true"></i> {{ $orderData->customer->contact_no }}</li>
                     <li><i class="fa fa-envelope" aria-hidden="true"></i> {{ $orderData->customer->email }}</li>
@@ -152,5 +161,18 @@
 @push('script')
 <script>
     $("#example1").DataTable();
+
+    // Live status: refresh the page when the kitchen moves the order to the next step.
+    (function () {
+        var current = @json($orderData->status);
+        if (current === 'completed' || current === 'cancelled') return;
+        setInterval(function () {
+            $.getJSON(@json(URL::to('customer/order-status/'.$orderData->id)), function (res) {
+                if (res && res.status && res.status !== current) {
+                    location.reload();
+                }
+            });
+        }, 20000);
+    })();
 </script>
 @endpush

@@ -88,6 +88,18 @@
 <section id="menu-8" class="gt-menu-section">
 
     <div class="gt-container">
+        @if(!\App\Models\Setting::isShopOpen())
+        <div class="alert alert-warning gt-alert" role="alert" style="margin-bottom:18px;">
+            <strong>We're closed right now.</strong> {{ \App\Models\Setting::closedMessage() }}
+            <span style="display:block;font-size:14px;">Opening hours: {{ \App\Models\Setting::openingHoursText() }} (UK time). You can still browse the menu.</span>
+        </div>
+        @endif
+
+        <a href="{{ URL::to('group-order') }}" class="gt-group-cta" style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#1C1917;color:#FFF;border-radius:18px;padding:16px 20px;margin-bottom:24px;text-decoration:none;">
+            <span><strong style="font-size:17px;">👥 Ordering for a group?</strong><br><span style="opacity:.8;font-size:14px;">Share one link. Everyone picks their own food. Pay once.</span></span>
+            <span class="gt-btn gt-btn--brand">Start group order</span>
+        </a>
+
         <div class="gt-section-head gt-reveal">
             <span class="gt-eyebrow">Our menu</span>
             <h2>What are you craving?</h2>
@@ -132,7 +144,7 @@
 
                     <!-- MENU ITEM -->
                     <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
-                        <article class="gt-card" style="--i: {{ min($loop->index, 11) }}">
+                        <article class="gt-card" style="--i: {{ min($loop->index, 11) }};@if(!$product->in_stock) opacity:.6; @endif">
 
                             <div class="gt-card__media">
                                 <img src="{{ asset('images/product') }}/{{ $product->image }}" alt="{{ $product->name }}" loading="lazy" />
@@ -149,10 +161,14 @@
                                         @endif
                                         <strong>£{{ number_format($minVal, 2) }}</strong>
                                     </span>
+                                    @if($product->in_stock)
                                     <button type="button" class="gt-add details-button" data-toggle="modal" data-target="#productModal{{ $product->id }}" aria-label="Choose options for {{ $product->name }}">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                         Add
                                     </button>
+                                    @else
+                                    <span class="gt-add" style="background:#E7E5E4;color:#57534E;box-shadow:none;cursor:not-allowed;">Sold out</span>
+                                    @endif
                                 </div>
                             </div>
 
@@ -178,8 +194,8 @@
 
                                         <div class="gt-modal__hero modal-product-image">
                                             <img src="{{ asset('images/product') }}/{{ $product->image }}" alt="{{ $product->name }}" />
-                                            @if($product->details)
-                                            <p>{{ $product->details }}</p>
+                                            @if(count($product->allergenList()))
+                                            <p style="font-size:13px;color:#57534E;margin-top:6px;"><strong>Allergens:</strong> {{ implode(', ', $product->allergenList()) }}</p>
                                             @endif
                                         </div>
 

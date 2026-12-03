@@ -81,8 +81,7 @@
                             <p class="help-block">Please upload an image here.</p>
                         </div>
 
-                        <div class="form-group">
-                            <label style="display:block;">Status</label>
+                            @include('admin.product._allergens')
                             <div class="gt-switch" role="radiogroup" aria-label="Status">
                                 <label>
                                     <input type="radio" name="status" value="active" @if($productData->status == 'active') checked @endif>

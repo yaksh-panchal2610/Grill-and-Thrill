@@ -28,6 +28,7 @@
         @if(!empty(session()->get('customer')))
         <a href="{{ URL::to('customer/dashboard') }}" class="{{ request()->is('customer/*') ? 'is-active' : '' }}">Dashboard</a>
         @endif
+        <a href="{{ URL::to('group-order') }}" class="{{ request()->is('group-order') || request()->is('group/*') ? 'is-active' : '' }}">Group Order</a>
         <a href="{{ URL::to('contact-us') }}" class="{{ request()->is('contact-us') ? 'is-active' : '' }}">Contact Us</a>
 
         @if(!empty(session()->get('customer')))

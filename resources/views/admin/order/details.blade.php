@@ -42,8 +42,11 @@
             @if(isset($gtStatusText[$orderData->status]))
             <span class="gt-status gt-status--{{ $orderData->status }}">{{ $gtStatusText[$orderData->status] }}</span>
             @endif
+            <a href="{{ URL::to('order/'.$orderData->id.'/ticket') }}" target="_blank" rel="noopener" class="gt-btn gt-btn--brand no-print">
+                <i class="fa fa-print" aria-hidden="true"></i> Kitchen ticket
+            </a>
             <button type="button" class="gt-btn gt-btn--soft no-print" onclick="window.print()">
-                <i class="fa fa-print" aria-hidden="true"></i> Print
+                <i class="fa fa-file-text-o" aria-hidden="true"></i> Print page
             </button>
         </div>
     </div>
@@ -87,7 +90,10 @@
                 <li class="gt-od-item">
                     <span class="gt-od-item__qty">{{ $details->quantity }}×</span>
                     <div class="gt-od-item__info">
-                        <strong>{{ $details->product->name }}</strong>
+                        <strong>{{ $details->product->name ?? 'Deleted item' }}</strong>
+                        @if($details->member_name)
+                        <span class="gt-chip" style="margin-left:6px;"><i class="fa fa-user" aria-hidden="true"></i> {{ $details->member_name }}</span>
+                        @endif
                         <span class="gt-od-item__unit">£{{ number_format($details->price, 2) }} each</span>
 
                         <ul class="gt-chips">
@@ -123,8 +129,11 @@
                 <h3>Summary</h3>
                 <dl class="gt-od-rows">
                     <div><dt>Subtotal</dt><dd>£{{ number_format($orderData->total_price, 2) }}</dd></div>
+                                        @if($orderData->discount > 0)
+                    <div><dt>Discount ({{ $orderData->promo_code }})</dt><dd>−£{{ number_format($orderData->discount, 2) }}</dd></div>
+                    @endif
                     <div><dt>Delivery charge</dt><dd>£{{ number_format($orderData->delivery_charge, 2) }}</dd></div>
-                    <div class="gt-od-total"><dt>Total</dt><dd>£{{ number_format($orderData->total_price + $orderData->delivery_charge, 2) }}</dd></div>
+                    <div class="gt-od-total"><dt>Total</dt><dd>£{{ number_format($orderData->grandTotal(), 2) }}</dd></div>
                 </dl>
             </div>
 
@@ -136,8 +145,11 @@
                         <i class="fa {{ $gtIsDelivery ? 'fa-truck' : 'fa-shopping-bag' }}" aria-hidden="true"></i>
                         <span>Method: <span class="gt-method @if($gtIsDelivery) gt-method--delivery @endif">{{ $orderData->delivery_method }}</span></span>
                     </li>
-                    @if($orderData->address)
-                    <li><i class="fa fa-map-marker" aria-hidden="true"></i> {{ $orderData->address }}</li>
+                    @if($orderData->address && $orderData->address != 'N/A')
+                    <li><i class="fa fa-map-marker" aria-hidden="true"></i> {{ $orderData->address }} {{ $orderData->post_code }}</li>
+                    @endif
+                    @if($orderData->group_order_id)
+                    <li><i class="fa fa-users" aria-hidden="true"></i> Group order</li>
                     @endif
                     <li><i class="fa fa-phone" aria-hidden="true"></i> <a href="tel:{{ $orderData->customer->contact_no }}">{{ $orderData->customer->contact_no }}</a></li>
                     <li><i class="fa fa-envelope" aria-hidden="true"></i> <a href="mailto:{{ $orderData->customer->email }}">{{ $orderData->customer->email }}</a></li>

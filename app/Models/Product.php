@@ -16,7 +16,29 @@ class Product extends Model
         'details',
         'image',
         'status',
+        'in_stock',
+        'allergens',
     ];
+
+    protected $casts = [
+        'in_stock' => 'boolean',
+    ];
+
+    const ALLERGENS = [
+        'Celery', 'Cereals containing gluten', 'Crustaceans', 'Eggs', 'Fish', 'Lupin', 'Milk',
+        'Molluscs', 'Mustard', 'Tree nuts', 'Peanuts', 'Sesame', 'Soya', 'Sulphites',
+    ];
+
+    public function allergenList()
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $this->allergens))));
+    }
+
+    /** Can be ordered right now (active and not sold out). */
+    public function isOrderable()
+    {
+        return $this->status == 'active' && $this->in_stock;
+    }
 
     public function category_details()
     {
